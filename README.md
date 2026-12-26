@@ -5,65 +5,75 @@
 <h1 align="center">Keep the Factory Running</h1>
 
 <p align="center">
-  Industrial AI for production planning, predictive maintenance and resilience
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-Can a network of factories keep its delivery promises when equipment fails, material arrives late and a warehouse stops shipping? Replay one shift under three policies. Compare completed orders, conforming units, downtime, energy and cost.
+<p align="center">
+  Industrial AI for production planning, predictive maintenance and resilience<br />
+  工业 AI 仿真平台 · 跨厂调度、预测性维护与生产韧性
+</p>
 
-**v0.1 · 工业协同仿真实验平台**　中文界面 · 无运行时第三方依赖 · 无需云服务或 API 密钥
+**Can three factories still deliver on time when a machine breaks down, parts arrive late and one warehouse stops shipping?** Kingfisher lets you replay a 12-hour shift under three scheduling policies and trace the outcome of each order.
 
-![三家虚拟工厂在复合扰动下的运行总览](docs/overview.png)
+The long-term goal is to study how independent manufacturers can coordinate under uncertainty. Version 0.1 starts with three simulated plants and a central scheduler. It runs locally without a cloud account, API key or third-party runtime dependencies. The dashboard and default CLI tables are in Chinese. The instructions below include the on-screen labels.
 
-**Meet [Kingfisher](assets/kingfisher.png).** The initials of **K**eep the **F**actory **R**unning appear in **K**ing**f**ishe**r**. Our little engineer hugs the first letter. The three windows on the factory stand for the three plants in the simulator.
+![Three simulated factories during a shift with multiple disruptions](docs/overview.png)
 
-## Run locally · 本地运行
+## Run your first shift
 
-[下载 main 源码包](https://github.com/ltan0136/Keep-the-Factory-Running/archive/refs/heads/main.zip)，解压后用现代浏览器打开 **index.html**。所有计算都在本地完成。首次打开时定位在 14:00，可以回到第一个时段或拖动时间轴。
+1. [Download the source ZIP](https://github.com/ltan0136/Keep-the-Factory-Running/archive/refs/heads/main.zip), extract it and open `index.html` in a modern browser.
+2. The dashboard opens at 14:00. Drag the timeline to replay the shift from 08:00 to 20:00 in 30-minute steps. Open **策略评测** (Policy comparison) for the full-shift results.
+3. Select **导出** (Export) to save the inputs and three execution traces. Choose **参数设置 → 导入实验包** (Settings → Import experiment) to rerun the saved inputs.
 
-With Node.js 20 or newer, you can also run the headless experiments and build a portable HTML file. No install step is needed.
+## What changes when you switch policies?
+
+Plant A supplies parts. B handles high-volume assembly and is the only plant that can make precision actuators. C provides backup capacity and is the only plant that can make control boards. The scheduler can split an order across eligible plants using the materials and capacity available at that step.
+
+The default **复合扰动** (Multiple disruptions) scenario uses seed 42. At 20:00, the three policies produced these simulated outcomes.
+
+| Policy | Conforming units delivered | Orders on time and in full | Downtime | Production cost |
+| --- | ---: | ---: | ---: | ---: |
+| Fixed plant assignments | 240 / 307 | 3 / 10 | 150 min | ¥12,372 |
+| Dynamic scheduling | 275 / 307 | 3 / 10 | 150 min | ¥13,481 |
+| Predictive maintenance + dynamic scheduling | 305 / 307 | 3 / 10 | 60 min | ¥13,746 |
+
+Predictive maintenance delivered **30 more units** than dynamic scheduling alone. Both policies met only **3 of 10** delivery commitments. Open an order number under **订单与产能** (Orders and capacity) to see when each plant worked on it and how many units passed inspection.
+
+## Three experiments to try
+
+1. **Reroute an urgent order.** Under **订单与产能 → 追加订单** (Add order), set **优先级** (Priority) to **加急** (Urgent), then select **新增并重算** (Add and rerun). Under **参数设置**, change **C 厂产能** (Plant C capacity) and select **应用并重算** (Apply and rerun). Which orders can move to C?
+2. **Measure the cost of a false alarm.** Compare **设备故障** (Equipment failure) with **传感器误报** (False alarm). The simulator assumes a one-hour preventive intervention avoids the modeled failure. In the false-alarm scenario with seed 42, the predictive policy raises total production cost by ¥388 while both dynamic policies deliver 283 units.
+3. **Restrict shipments.** Open **网安联动** (Security integration). Select **载入模拟快照** (Load example) or **导入演练 JSON** (Import drill report) to use a simulated logistics report from [Containment Is All You Need](https://github.com/ltan0136/Containment-Is-All-You-Need). Compare held inventory with deliveries. The import is offline and read-only.
+
+## Reproduce the experiments
+
+With Node.js 20 or newer, run these commands from the project root. No install step is required.
 
 ```sh
 node --test
 node tools/cli.js --scenario compound --seed 42
+node tools/cli.js --scenario compound --seed 42 --json
 node tools/cli.js --suite --json
 node tools/build.js
 ```
 
-The standalone build is written to `dist/Keep-the-Factory-Running.html`. Open it offline. Use **导出** to save inputs and traces. Under **参数设置 → 导入实验包**, the simulator recomputes the results from the inputs.
+A single scenario with `--json` produces a replayable `kfr/v1` experiment. The suite covers 7 scenarios × 3 seeds × 3 policies. Its `kfr/suite-v1` output contains summary rows only. You can also run the suite under **策略评测 → 运行 63 个班次** (Run 63 shifts). The build command creates a self-contained `dist/Keep-the-Factory-Running.html` for offline use.
 
-## 先试这三个实验
+## Explore the implementation
 
-1. **跨厂调度**　打开「订单与产能」，追加加急订单。修改 C 厂的备用产能，观察哪些产品可以转厂，哪些必须等 B 厂恢复。
-2. **预警的代价**　进入「策略评测」，先选「设备故障」，再选「传感器误报」。比较停机时间、准交率和成本。点击「运行 63 个班次」可对 7 种工况、3 个随机种子和 3 种策略做配对对照。
-3. **受限运营**　在「网安联动」加载内置模拟快照，或导入 [Containment Is All You Need](https://github.com/ltan0136/Containment-Is-All-You-Need) 的模拟物流终报。观察局部发货限制如何改变在库量和按期交付。
-
-## One shift, three policies
-
-A produces parts. B handles high-volume assembly and a specialized product. C offers alternate capacity and an exclusive process. The scheduler sees released orders, current capacity, authorized routes and available material. A separate simulator generates the underlying disturbances.
-
-| 复合扰动 · 种子 42 · 20:00 | 合格交付 | 准时足量订单 | 停机 | 模拟生产成本 |
-| --- | ---: | ---: | ---: | ---: |
-| 固定分厂 | 240 / 307 | 3 / 10 | 150 min | ¥12,372 |
-| 动态调度 | 275 / 307 | 3 / 10 | 150 min | ¥13,481 |
-| 预测维护 + 调度 | 305 / 307 | 3 / 10 | 60 min | ¥13,746 |
-
-All three policies deliver the same number of orders on time in this scenario. More shipped units alone are insufficient to establish better service. The simulated preventive action assumes an avoided failure at the cost of one hour of downtime. In the false-alarm scenario it can increase cost with no gain in output.
-
-## Architecture · 模块与扩展
-
-| 功能 | 入口 |
+| Area | Code and guides |
 | --- | --- |
-| 世界模型、产品资格、物料、装配与质检 | [工厂定义](src/model.js) · [仿真引擎](src/engine.js) |
-| 跨厂订单与当前资源优化 | [分配器](src/planner.js) · [模型与限制](docs/planner.md) |
-| 传感器与预防检修 | [逻辑回归基线](src/health.js) · [复现实验](docs/health.md) |
-| 只读决策助手 | [按现场证据生成复核建议](src/advisor.js) |
-| 网安协同 | [离线适配器](src/bridge.js) · [数据契约与限制](docs/bridge.md) |
-| 策略评测、实验重放 | [CLI](tools/cli.js) · [自动化测试](tests/) |
+| Plants, orders, materials, assembly and inspection | [Factory model](src/model.js) · [Shift engine](src/engine.js) |
+| Cross-plant allocation | [Scheduler](src/planner.js) · [Optimization objectives](docs/planner.md) |
+| Equipment monitoring | [Logistic regression](src/health.js) · [Training and evaluation](docs/health.md) |
+| Decision support | [Read-only, rule-based advisor](src/advisor.js) |
+| Security integration | [Adapter](src/bridge.js) · [Input contract](docs/bridge.md) |
+| Evaluation | [CLI](tools/cli.js) · [Tests](tests/) · [Reproduction guide](docs/reproducibility.md) |
 
-[完整架构、扩展接口与 V1–V5 路线](docs/architecture.md)
+[Architecture, extension points and V1–V5 roadmap](docs/architecture.md). The technical guides are in Chinese.
 
-## Scope
+## Scope and limitations
 
-The long-term objective is to investigate how independent industrial organizations could coordinate under uncertainty. This prototype uses synthetic data, a centralized planner, a small trained equipment classifier and a rule-based assistant. Product engineering is represented by routing eligibility. The quality gate uses simulated outcomes. No real machinery, live security gateway, external model, commercial ERP or physical shipping service is connected.
+The simulator uses synthetic data. Product requirements determine which plants may fulfill an order. Inspection outcomes are simulated. A small trained classifier estimates equipment risk, and a rule-based assistant explains what to review. There is no connection to live machinery, a security gateway, an external AI service, an ERP or a carrier. Results have not been validated at a production site.
 
-The dashboard and experiments are intended for research and engineering evaluation. Results are simulation outputs and have not been validated at a production site.
+**Meet [Kingfisher](assets/kingfisher.png).** The initials of **K**eep the **F**actory **R**unning appear in **K**ing**f**ishe**r**. Our little engineer hugs the first letter. The three factory windows represent the three plants.
