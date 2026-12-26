@@ -191,11 +191,31 @@ nav,
   gap: 20px;
 }
 .brand {
-  gap: 11px;
+  gap: 16px;
+}
+.wordmark {
+  display: flex;
+  align-items: flex-end;
+  font: 800 30px/1.16 'Segoe UI', Arial, sans-serif;
+  letter-spacing: -1.3px;
+  margin-left: -8px;
+}
+.wordmark > span {
+  margin-left: -7px;
+  margin-bottom: -0.12em;
+}
+.wordmark > span > span {
+  color: #74deff;
+}
+.brand img {
+  flex: none;
+  object-fit: contain;
 }
 .brand b {
+  border-left: 1px solid #425b7c;
+  padding-left: 16px;
   font-family: 'Segoe UI', Arial, sans-serif;
-  font-size: 17px;
+  font-size: 15px;
   letter-spacing: -0.44px;
   line-height: 1.22;
   white-space: nowrap;
@@ -206,7 +226,8 @@ nav,
   font:
     600 9px/1.2 'Segoe UI',
     Arial;
-  letter-spacing: 1.75px;
+  text-transform: uppercase;
+  letter-spacing: 1.32px;
   margin-top: 4px;
 }
 nav {
@@ -899,6 +920,13 @@ dialog .section-title {
   }
 }
 @media (max-width: 1220px) {
+  .brand {
+    gap: 11px;
+  }
+  .brand b {
+    padding-left: 11px;
+    font-size: 14px;
+  }
   .shell,
   main {
     width: 96%;
@@ -1152,6 +1180,24 @@ dialog .section-title {
   }
 }
 @media (max-width: 590px) {
+  .wordmark {
+    margin-left: -5px;
+    font-size: 23px;
+    letter-spacing: -1px;
+  }
+  .wordmark > span {
+    margin-left: -5px;
+  }
+  .brand b {
+    max-width: 106px;
+    white-space: normal;
+    line-height: 1.25;
+    font-size: 13px;
+    padding-left: 9px;
+  }
+  .brand small {
+    display: none;
+  }
   .mapdraw {
     display: none;
   }
@@ -1173,9 +1219,9 @@ dialog .section-title {
   .muted {
     font-size: 10px;
   }
-  .brand svg {
-    width: 29px;
-    height: 29px;
+  .brand img {
+    width: 40px;
+    height: 40px;
   }
   .metric .spark {
     width: 23%;

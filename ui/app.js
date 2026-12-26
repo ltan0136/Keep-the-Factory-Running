@@ -80,10 +80,17 @@
   }
   function shell() {
     $('#bar').innerHTML = `<div class="shell">
-      <div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#3264ff"/><path fill="#fff" d="M7 9h5v18H7zm7 10 7-10h6l-7 9 7 9h-6zm9-16h6v4h-6z"/></svg>
-      <b>Keep the Factory Running<small>INDUSTRIAL SIMULATOR</small></b></div>
+      <div class="brand" title="Kingfisher · 翠鸟小工程师">
+        <span class="wordmark" role="img" aria-label="Kingfisher">
+          <img width="50" height="50" alt="" />
+          <span aria-hidden="true">ing<span>fisher</span></span>
+        </span>
+        <b>Keep the Factory Running<small>Industrial AI Simulator</small></b>
+      </div>
       <nav>${tabs.map((k, i) => button('page:' + i, icon(k) + title[i], page === i ? 'active' : '')).join('')}</nav>
       <div class="mode"><i></i>${snapshot ? '离线联动' : '本地仿真'}</div></div>`;
+    // 复用页签图标，离线版只需嵌入一份图像。
+    $('.brand img').src = $('link[rel="icon"]').href;
     const opts = Object.fromEntries(Object.entries(M.presets).map(([k, p]) => [k, p[0]]));
     if (config.name === 'custom') opts.custom = '自定义实验';
     $('#heading').innerHTML =

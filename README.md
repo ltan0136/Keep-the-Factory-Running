@@ -1,12 +1,20 @@
-# Keep the Factory Running
+<p align="center">
+  <img src="assets/kingfisher-wordmark.png" width="420" alt="Kingfisher, a little blue engineer in a yellow hard hat hugging the K in Keep the Factory Running" />
+</p>
 
-**A local simulation lab for industrial AI, multi-factory planning and operational resilience.**
+<h1 align="center">Keep the Factory Running</h1>
+
+<p align="center">
+  Industrial AI for production planning, predictive maintenance and resilience
+</p>
 
 Can a network of factories keep its delivery promises when equipment fails, material arrives late and a warehouse stops shipping? Replay one shift under three policies. Compare completed orders, conforming units, downtime, energy and cost.
 
 **v0.1 · 工业协同仿真实验平台**　中文界面 · 无运行时第三方依赖 · 无需云服务或 API 密钥
 
 ![三家虚拟工厂在复合扰动下的运行总览](docs/overview.png)
+
+**Meet [Kingfisher](assets/kingfisher.png).** The initials of **K**eep the **F**actory **R**unning appear in **K**ing**f**ishe**r**. Our little engineer hugs the first letter. The three windows on the factory stand for the three plants in the simulator.
 
 ## Run locally · 本地运行
 
