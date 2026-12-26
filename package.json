@@ -1,0 +1,15 @@
+{
+  "name": "keep-the-factory-running",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reproducible multi-factory operations and resilience experiments",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node tools/cli.js",
+    "benchmark": "node tools/cli.js --suite",
+    "build": "node tools/build.js"
+  }
+}
