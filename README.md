@@ -45,6 +45,16 @@ Predictive maintenance delivered **30 more units** than dynamic scheduling alone
 2. **Measure the cost of a false alarm.** Compare **设备故障** (Equipment failure) with **传感器误报** (False alarm). The simulator assumes a one-hour preventive intervention avoids the modeled failure. In the false-alarm scenario with seed 42, the predictive policy raises total production cost by ¥388 while both dynamic policies deliver 283 units.
 3. **Restrict shipments.** Open **网安联动** (Security integration). Select **载入模拟快照** (Load example) or **导入演练 JSON** (Import drill report) to use a simulated logistics report from [Containment Is All You Need](https://github.com/ltan0136/Containment-Is-All-You-Need). Compare held inventory with deliveries. The import is offline and read-only.
 
+## Can independent firms deliver together?
+
+Open **联合接单** (Joint orders). A buyer needs 36 drive modules by 10:00. With parts available one slot after machining, B can assemble at most 30 and C at most 18 alone. Together the firms quote ¥1,494 for 36. The buyer and each selected plant confirm the same plan. Dispatch advances the clock, an independent quality seat inspects lots and the buyer signs for all good units.
+
+- **Different computers, offline.** Start a new order and export a packet. Participants return separate offers, then confirmations on the shared quote. The coordinator imports these and circulates the latest packet for sequential work. The file contains the complete shared record. Roles are simulated.
+- **Concurrent seats on one host.** Run `node tools/room.js` and open the printed buyer, A, B, C, dispatch and quality links in separate browser contexts. Each link grants its seat while the process is running. Keep them private. Stale writes are refused. The room starts without bids and keeps state only in memory.
+- **Recover from disruption.** Run `node tools/network.js` or follow the [walkthrough and handoff rules](docs/network.md). At 09:00 B stops. One additional failed inspection raises the shortfall to 11 units. A new agreement delivers 36 at 11:00 for ¥1,723. The original deadline remains missed.
+
+This experiment supports up to 24 plants plus three coordination roles. It shares the original product qualifications, plant capacities and clock. Each exercise reserves its own capacity. It does not change existing shifts, model private factory schedules, or connect to equipment.
+
 ## Run a company for 30 days
 
 Open **策略评测 → 对比经营策略** to compare keeping capacity, leasing, and investing in plant C. Change cash, price, horizon or starting capacity. Inspect each daily ledger to see how financing can interrupt production. The same experiment runs offline with `node tools/company.js` or `node tools/company.js --days 30 --initialCash 52000 --reserve 4 --price 62 --seed 42 --json`.

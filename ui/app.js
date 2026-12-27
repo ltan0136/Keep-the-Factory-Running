@@ -44,8 +44,8 @@
   function icon(n, z = 17) {
     return `<svg width="${z}" height="${z}" viewBox="0 0 24 24" aria-hidden="true" fill="${['play', 'pause'].includes(n) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[n]}"/></svg>`;
   }
-  const title = ['运行总览', '订单与产能', '策略评测', '网安联动', '平台架构'];
-  const tabs = ['home', 'list', 'chart', 'shield', 'layers'];
+  const title = ['运行总览', '订单与产能', '策略评测', '网安联动', '平台架构', '联合接单'];
+  const tabs = ['home', 'list', 'chart', 'shield', 'layers', 'link'];
   const subtitles = ['多厂协同仿真', '生产追溯', '决策对照实验', '安全与恢复', '能力与边界'];
   const colors = ['#8294ac', '#097d77', '#265cf6'];
   const labelMap = {
@@ -56,7 +56,7 @@
     hold: '暂停发货',
     noise: '传感器误报',
   };
-  let page = 0,
+  let page = document.body.hasAttribute('data-room') || location.hash === '#network' ? 5 : 0,
     policy = 'predictive',
     config = M.preset(),
     snapshot = null,
@@ -88,9 +88,13 @@
         <b>Keep the Factory Running<small>Industrial AI Simulator</small></b>
       </div>
       <nav>${tabs.map((k, i) => button('page:' + i, icon(k) + title[i], page === i ? 'active' : '')).join('')}</nav>
-      <div class="mode"><i></i>${snapshot ? '离线联动' : '本地仿真'}</div></div>`;
+      <div class="mode"><i></i>${page === 5 ? '协作模拟' : snapshot ? '离线联动' : '本地仿真'}</div></div>`;
     // 复用页签图标，离线版只需嵌入一份图像。
     $('.brand img').src = $('link[rel="icon"]').href;
+    if (page === 5) {
+      $('#heading').innerHTML = FactoryNetworkUI.heading();
+      return;
+    }
     const opts = Object.fromEntries(Object.entries(M.presets).map(([k, p]) => [k, p[0]]));
     if (config.name === 'custom') opts.custom = '自定义实验';
     $('#heading').innerHTML =
@@ -475,9 +479,9 @@
   function draw(rebuild = true) {
     if (rebuild) shell();
     $('#content').innerHTML =
-      (snapshot && page !== 3
+      (snapshot && page !== 3 && page !== 5
         ? `<div class="alert">${icon('shield')} ${runs[policy].link.summary} ${button('page:3', '查看', 'link')}</div>`
-        : '') + [overview, production, evaluation, security, architecture][page](current());
+        : '') + [overview, production, evaluation, security, architecture, FactoryNetworkUI.render][page](current());
   }
   function stop() {
     clearInterval(interval);
