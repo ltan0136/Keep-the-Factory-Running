@@ -45,6 +45,18 @@ Predictive maintenance delivered **30 more units** than dynamic scheduling alone
 2. **Measure the cost of a false alarm.** Compare **设备故障** (Equipment failure) with **传感器误报** (False alarm). The simulator assumes a one-hour preventive intervention avoids the modeled failure. In the false-alarm scenario with seed 42, the predictive policy raises total production cost by ¥388 while both dynamic policies deliver 283 units.
 3. **Restrict shipments.** Open **网安联动** (Security integration). Select **载入模拟快照** (Load example) or **导入演练 JSON** (Import drill report) to use a simulated logistics report from [Containment Is All You Need](https://github.com/ltan0136/Containment-Is-All-You-Need). Compare held inventory with deliveries. The import is offline and read-only.
 
+## Run a company for 30 days
+
+Open **策略评测 → 对比经营策略** to compare keeping capacity, leasing, and investing in plant C. Change cash, price, horizon or starting capacity. Inspect each daily ledger to see how financing can interrupt production. The same experiment runs offline with `node tools/company.js` or `node tools/company.js --days 30 --initialCash 52000 --reserve 4 --price 62 --seed 42 --json`.
+
+[Company simulation](src/company.js) draws the same synthetic market for all strategies. When at least two of the last three operating outcomes in the three-day window had two or more late orders, a company can lease up to four extra units per half-hour for ¥650 that day or invest ¥7,200 once with a three-day lead. The decision must leave ¥16,000 to start production. Receipts arrive after two days. Each late or unfilled order costs ¥320 even during a cash stoppage. Net change counts ending cash and unpaid invoices against starting cash, expensing investments immediately. No borrowing or asset resale is modeled. Each day starts a fresh shift with fresh orders and stock. Unfilled balances expire. Only financing and installed capacity carry over.
+
+## Can you promise a rush order?
+
+In a **normal shift**, select the predictive policy and add a rush order for **3 drive modules (M)**, released at **08:00** and due at **08:30**. Use **试算交期** (Preview) before placing it. The new order can finish on time but MO-102 slips. **填入建议交期** fills the first later date that protects existing commitments in the replay. Only **新增并重算** places the order.
+
+[The quote](src/commitments.js) separates an optimistic capacity bound at release from a replay using the entire scenario. The bound counts unfinished assembly, exclusive plant requirements and the half-hour supply lag. Zero shortage is inconclusive. Each later deadline is rescheduled independently. A suggestion requires full on-time delivery without making any original order later past its due time or reducing its final deliveries. Cost changes cover the whole shift, including displaced work. Results are conditional on the selected policy, disruptions, seed and shipping restrictions.
+
 ## Reproduce the experiments
 
 With Node.js 20 or newer, run these commands from the project root. No install step is required.
