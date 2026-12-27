@@ -17,6 +17,9 @@ const html = read('index.html')
     (_, f) => '<script>\n' + read(f).replaceAll('</script', '<\\/script') + '\n</script>',
   );
 if (/<script src=|<link rel="stylesheet"|href="assets\//.test(html)) throw new Error('存在未内嵌资源');
-fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
-fs.writeFileSync(path.join(root, 'dist', 'Keep-the-Factory-Running.html'), html);
-console.log('dist/Keep-the-Factory-Running.html');
+module.exports = html;
+if (require.main === module) {
+  fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'dist', 'Keep-the-Factory-Running.html'), html);
+  console.log('dist/Keep-the-Factory-Running.html');
+}

@@ -44,8 +44,8 @@
   function icon(n, z = 17) {
     return `<svg width="${z}" height="${z}" viewBox="0 0 24 24" aria-hidden="true" fill="${['play', 'pause'].includes(n) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[n]}"/></svg>`;
   }
-  const title = ['运行总览', '订单与产能', '策略评测', '网安联动', '平台架构'];
-  const tabs = ['home', 'list', 'chart', 'shield', 'layers'];
+  const title = ['运行总览', '订单与产能', '策略评测', '网安联动', '平台架构', '联合接单'];
+  const tabs = ['home', 'list', 'chart', 'shield', 'layers', 'link'];
   const subtitles = ['多厂协同仿真', '生产追溯', '决策对照实验', '安全与恢复', '能力与边界'];
   const colors = ['#8294ac', '#097d77', '#265cf6'];
   const labelMap = {
@@ -56,7 +56,7 @@
     hold: '暂停发货',
     noise: '传感器误报',
   };
-  let page = 0,
+  let page = document.body.hasAttribute('data-room') || location.hash === '#network' ? 5 : 0,
     policy = 'predictive',
     config = M.preset(),
     snapshot = null,
@@ -88,9 +88,13 @@
         <b>Keep the Factory Running<small>Industrial AI Simulator</small></b>
       </div>
       <nav>${tabs.map((k, i) => button('page:' + i, icon(k) + title[i], page === i ? 'active' : '')).join('')}</nav>
-      <div class="mode"><i></i>${snapshot ? '离线联动' : '本地仿真'}</div></div>`;
+      <div class="mode"><i></i>${page === 5 ? '协作模拟' : snapshot ? '离线联动' : '本地仿真'}</div></div>`;
     // 复用页签图标，离线版只需嵌入一份图像。
     $('.brand img').src = $('link[rel="icon"]').href;
+    if (page === 5) {
+      $('#heading').innerHTML = FactoryNetworkUI.heading();
+      return;
+    }
     const opts = Object.fromEntries(Object.entries(M.presets).map(([k, p]) => [k, p[0]]));
     if (config.name === 'custom') opts.custom = '自定义实验';
     $('#heading').innerHTML =
@@ -330,7 +334,15 @@
       r = runs.predictive.metrics,
       b = runs.flow.metrics;
     const diff = (x) => (x > 0 ? '+' + x : '' + x);
-    return `<article>${titleBox('全班策略对照', tag('相同输入 · 种子 ' + config.seed, 'blue'))}
+    return `<article>${titleBox('企业经营 · 现金流与扩产', tag('多日推演', 'blue'))}
+      <div class="compact"><p>面对订单波动，保持现状、按日租用产能，还是投资新产线？三组公司从同一市场出发，只根据历史经营结果决策。</p>
+      <form id="companyForm"><div class="fields">
+      ${input('days', '天数', 30, 1, 90)}${input('initialCash', '期初现金（元）', 52000, 0, 10000000)}
+      ${input('price', '交付单价（元）', 62, 0, 10000)}${input('capacity', 'C 厂初始半小时产能', 4, 0, 20)}
+      </div><button type="submit" class="primary">对比经营策略</button></form>
+      <p>采用当前调度策略、种子与发货限制。每日随机抽取预设班次及订单量，独立于上方单班设置。交付两天后回款，每笔迟交扣 ¥320，开班至少需要 ¥16,000。</p>
+      <div id="business" aria-live="polite"></div></div></article>
+      <article>${titleBox('全班策略对照', tag('相同输入 · 种子 ' + config.seed, 'blue'))}
       ${table(
         ['调度策略', '合格交付', '准交率', '累计成本', '每交付件成本', '停机', '报废', '暂存', '用电'],
         Object.values(runs).map((run, i) => {
@@ -354,6 +366,28 @@
       <article>${titleBox('场景压力测试', button('suite', icon('chart') + '运行 63 个班次', 'primary'))}
         <div id="suite"><p class="pad">7 个预设场景 × 3 个种子 × 3 种策略。保留当前网安快照，使用预设产能与订单。结果按场景显示各策略的平均交付量。</p></div></article>
       <article>${titleBox('评测口径')}<div class="explain"><p>所有策略共用订单、物料、设备扰动和随机数。固定分厂只走原定工艺路线，动态调度每半小时使用最小费用最大流分配。预测策略在此基础上允许提前检修。</p><p>模型分数达到严重阈值可触发一次 60 分钟检修。仿真假定该检修可以避免本次故障，此假设会直接影响收益。准交率按到期订单是否足量交付计算，同一时段的交付发生在时段末。</p><p>模拟成本包含初始零件、加工、装配、切换、报废和维修。单位交付成本包含尚未交付的在制投入，不是利润。订单调度只优化当期可生产数量和分配代价。</p></div></article>`;
+  }
+  function company(options) {
+    const { strategies, compare } = FactoryCompany;
+    const { results } = compare({ ...options, seed: config.seed, policy, snapshot });
+    const money = (v) => '¥' + nf(v);
+    $('#business').innerHTML = table(
+      ['经营策略', '准交单数', '交付件数', '投资与租金', '最低现金', '停工天数', '期末现金', '应收', '资金净增'],
+      results.map((r) => [
+        strategies[r.strategy], r.onTime + ' / ' + r.orders, r.delivered,
+        money(r.investmentAndRent), money(r.lowestCash), r.stoppedDays,
+        money(r.cash), money(r.receivable), money(r.net),
+      ]),
+    ) + '<p>资金净增 = 期末现金 + 应收 − 期初现金。扩产费用当期全额扣除。租用每天 ¥650，新产线 ¥7,200，三天后投产，均最多增加 4 件半小时产能。</p>' +
+      results.map((r) => `<details><summary>${strategies[r.strategy]} · 每日账本</summary>${table(
+        ['日', '决策', 'C 产能', '准交', '交付', '开票', '回款', '生产费', '迟交扣款', '投资与租金', '现金', '应收'],
+        r.ledger.map((d) => [
+          d.day, d.operating ? (d.action === 'hold' ? '—' : strategies[d.action]) : '资金不足',
+          d.capacity, d.orders - d.late + '/' + d.orders, d.delivered, money(d.invoiced),
+          money(d.collected), money(d.cost), money(d.penalty), money(d.capital),
+          money(d.cash), money(d.receivable),
+        ]),
+      )}</details>`).join('');
   }
   function runSuite() {
     const results = E.suite([17, 42, 113], snapshot);
@@ -445,9 +479,9 @@
   function draw(rebuild = true) {
     if (rebuild) shell();
     $('#content').innerHTML =
-      (snapshot && page !== 3
+      (snapshot && page !== 3 && page !== 5
         ? `<div class="alert">${icon('shield')} ${runs[policy].link.summary} ${button('page:3', '查看', 'link')}</div>`
-        : '') + [overview, production, evaluation, security, architecture][page](current());
+        : '') + [overview, production, evaluation, security, architecture, FactoryNetworkUI.render][page](current());
   }
   function stop() {
     clearInterval(interval);
@@ -513,8 +547,28 @@
       ${input('qty', '件数', 20, 1, 150)}
       <label>下达${select('release', Object.fromEntries(Array.from({ length: 24 }, (_, i) => [i, M.clock(i)])), String(step - 1), '下达时间')}</label>
       <label>交期${select('due', Object.fromEntries(Array.from({ length: 24 }, (_, i) => [i + 1, M.clock(i + 1)])), String(Math.min(24, step + 4)), '截止时间')}</label>
-      <label>优先级${select('priority', { 1: '普通', 2: '优先', 3: '加急' }, '2', '优先级')}</label></div><div class="buttons"><button type="submit" class="primary">新增并重算</button></div></form>`,
+      <label>优先级${select('priority', { 1: '普通', 2: '优先', 3: '加急' }, '2', '优先级')}</label></div><div class="buttons"><button type="submit" value="preview">试算交期</button><button type="submit" value="add" class="primary">新增并重算</button></div><div id="offer" aria-live="polite"></div></form>`,
     );
+  }
+  function preview(order) {
+    const { suggestedDue, options } = FactoryCommitments.quote(config, order, policy, snapshot);
+    const requested = options[0];
+    const r = requested.resources;
+    const alternative = suggestedDue !== null && suggestedDue !== order.due;
+    const verdict = suggestedDue === null ? '本班次暂无合适交期' :
+      alternative ? '建议改至 ' + M.clock(suggestedDue) : '原交期可行';
+    const rows = options.filter((o) => o === requested || o.due === suggestedDue);
+    $('#offer').innerHTML = `
+      <h3>接单试算 · ${M.policies[policy]}</h3>
+      ${tag(verdict, alternative || suggestedDue === null ? 'orange' : 'green')}
+      <p>下达时，已知订单中截至 ${M.clock(order.due)} 仍需装配 ${r.demand.material} 件，可用零件最多 ${r.capacity.material} 件。${r.shortfall ? `计入工艺与产能限制，至少缺 ${r.shortfall} 件。` : '资源上界未显示缺口，仍需核对回放。'}</p>
+      ${table(['交期', '新单完成', '受影响原单', '班次成本变化'], rows.map((o) => [
+        M.clock(o.due), o.completed === null ? '未完成' : M.clock(o.completed),
+        o.displaced.length + ' 单', '¥' + nf(o.costDelta),
+      ]))}
+      ${requested.displaced.length ? '<p>原交期影响 ' + requested.displaced.join('、') + '</p>' : ''}
+      <p>表格按整班场景回放。建议取新单准交且原单不新增逾期、不加重延误、不减少交付的最早可选交期。尚未下单。</p>
+      ${alternative ? button('adopt:' + suggestedDue, '填入建议交期') : ''}`;
   }
   function plant(id) {
     const f = current(),
@@ -621,6 +675,11 @@
       case 'new':
         newOrder();
         break;
+      case 'adopt':
+        $('#due').value = v;
+        $('#offer').replaceChildren();
+        $('#due').focus();
+        break;
       case 'order':
         trace(v);
         break;
@@ -690,6 +749,8 @@
       $(`[value="${el.value === 'noise' ? 'breakdown' : 'noise'}"][name="event"]`).checked = false;
   });
   document.addEventListener('input', (e) => {
+    if (e.target.closest('#companyForm')) $('#business').replaceChildren();
+    if (e.target.closest('#orderForm')) $('#offer').replaceChildren();
     if (e.target.id === 'time') {
       stop();
       $('.transport b').textContent = M.clock(+e.target.value);
@@ -706,6 +767,8 @@
     ev.preventDefault();
     const n = (id) => Number($('#' + id).value);
     try {
+      if (ev.target.id === 'companyForm')
+        return company({ days: n('days'), initialCash: n('initialCash'), price: n('price'), reserve: n('capacity') });
       if (ev.target.id === 'settings')
         reload({
           ...config,
@@ -714,20 +777,17 @@
         });
       else if (ev.target.id === 'orderForm') {
         if (n('due') <= n('release')) throw new Error('交期必须晚于下达时间');
+        $('#sheet .error')?.remove();
+        const order = {
+          product: $('#product').value,
+          qty: n('qty'),
+          priority: n('priority'),
+          release: n('release'),
+          due: n('due'),
+        };
+        if (ev.submitter?.value === 'preview') return preview(order);
         reload(
-          {
-            ...config,
-            extra: [
-              ...config.extra,
-              {
-                product: $('#product').value,
-                qty: n('qty'),
-                priority: n('priority'),
-                release: n('release'),
-                due: n('due'),
-              },
-            ],
-          },
+          { ...config, extra: [...config.extra, order] },
           snapshot,
           '订单已加入全部三组实验',
         );
